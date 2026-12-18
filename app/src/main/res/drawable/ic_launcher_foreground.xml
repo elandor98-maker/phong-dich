@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phòng dịch: bong bóng thoại + sóng tiếng + VI + thanh phụ đề -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- đuôi bong bóng -->
+    <path
+        android:pathData="M39,60 L39,77 L55,60 z"
+        android:fillColor="#FFFFFF" />
+    <!-- thân bong bóng -->
+    <path
+        android:pathData="M34.6,28.7 h38.8 a8.7,8.7 0 0 1 8.7,8.7 v19.2 a8.7,8.7 0 0 1 -8.7,8.7 h-38.8 a8.7,8.7 0 0 1 -8.7,-8.7 v-19.2 a8.7,8.7 0 0 1 8.7,-8.7 z"
+        android:fillColor="#FFFFFF" />
+    <!-- sóng tiếng -->
+    <path android:pathData="M34.5,42.5 v9" android:strokeColor="#009688" android:strokeWidth="3.6" android:strokeLineCap="round" />
+    <path android:pathData="M39.5,39.5 v15" android:strokeColor="#009688" android:strokeWidth="3.6" android:strokeLineCap="round" />
+    <path android:pathData="M44.5,41.5 v11" android:strokeColor="#009688" android:strokeWidth="3.6" android:strokeLineCap="round" />
+    <!-- chữ VI -->
+    <path
+        android:pathData="M52,39.5 L58.5,55.5 L65,39.5"
+        android:strokeColor="#0A1940"
+        android:strokeWidth="4.6"
+        android:strokeLineCap="butt"
+        android:strokeLineJoin="miter" />
+    <path
+        android:pathData="M70.5,39.5 v16"
+        android:strokeColor="#0A1940"
+        android:strokeWidth="4.6"
+        android:strokeLineCap="butt" />
+    <!-- gạch đỏ + sao vàng -->
+    <path android:pathData="M52,60.5 h21" android:strokeColor="#DA251D" android:strokeWidth="3" android:strokeLineCap="round" />
+    <path
+        android:pathData="M76.5,31.5 L77.6,34.2 L80.5,34.4 L78.2,36.2 L79,39 L76.5,37.4 L74,39 L74.8,36.2 L72.5,34.4 L75.4,34.2 z"
+        android:fillColor="#FFCD00" />
+    <!-- thanh phụ đề -->
+    <path
+        android:pathData="M36,74.5 h36 a4,4 0 0 1 4,4 a4,4 0 0 1 -4,4 h-36 a4,4 0 0 1 -4,-4 a4,4 0 0 1 4,-4 z"
+        android:fillColor="#CC000000" />
+    <path android:pathData="M39,78.5 h19" android:strokeColor="#FFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" />
+    <path android:pathData="M61.5,78.5 h9" android:strokeColor="#FFCD00" android:strokeWidth="1.8" android:strokeLineCap="round" />
+</vector>

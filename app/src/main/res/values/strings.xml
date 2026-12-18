@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Phòng dịch</string>
+    <string name="capture_service_running">Phòng dịch đang nghe</string>
+    <string name="capture_service_desc">Đang dịch phụ đề tiếng Việt từ tiếng trong máy</string>
+    <string name="action_stop">Dừng</string>
+    <string name="channel_capture_name">Phòng dịch đang chạy</string>
+    <string name="channel_capture_desc">Thông báo khi Phòng dịch đang nghe và dịch</string>
+    <string name="channel_error_name">Cảnh báo Phòng dịch</string>
+    <string name="channel_error_desc">Thông báo lỗi dịch phụ đề</string>
+    <string name="tile_label">Phòng dịch</string>
+</resources>
