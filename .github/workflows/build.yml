@@ -25,7 +25,7 @@ jobs:
                           msg = (fail.get('message') or '')[:200].replace(chr(10), ' ')
                           print(f"::error::TESTFAIL {tc.get('classname')}.{tc.get('name')} :: {msg}")
           PY
-            grep -E 'FAILED|^e: |error:|What went wrong|Could not|Unresolved' test.log | head -n 20 | while IFS= read -r l; do echo "::error::GRADLE $l"; done
+            tail -n 30 test.log | while IFS= read -r l; do echo "::error::LOG $l"; done
             exit 1
           fi
           grep -E 'BUILD' test.log | tail -n 2
