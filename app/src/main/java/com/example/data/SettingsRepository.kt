@@ -42,13 +42,13 @@ data class AppSettings(
     val noiseReduction: Int = com.example.audio.NoiseReduction.DEFAULT.code,
 
     // ---- User: subtitles ----
-    val subtitleLingerTimeSeconds: Float = 4.0f, // 1 to 10 s, or 0 for "until the next sentence"
+    val subtitleLingerTimeSeconds: Float = 3.5f, // 1 to 10 s, or 0 for "until the next sentence"
     val overlayOpacity: Float = 0.9f, // 0.20 to 1.00
-    val fontSizeSp: Float = 18.0f, // 12 to 26
+    val fontSizeSp: Float = 15.0f, // 12 to 26
     val maxDisplayLines: Int = 2, // 1 to MAX_OVERLAY_LINES
     // Roll-up style: past subtitles kept to scroll back to
     val rollUpHistory: Int = com.example.overlay.DEFAULT_ROLL_UP_HISTORY,
-    val showOriginalSpeech: Boolean = true,
+    val showOriginalSpeech: Boolean = false,
     val subtitleStyle: Int = 1, // SubtitleStyle code: 0 movie cards, 1 roll-up, 2 live
     val subtitleAlignment: Int = 0,
     val overlayTheme: String = "",
@@ -66,7 +66,7 @@ class SettingsRepository(context: Context) {
     private val appContext: Context = context.applicationContext ?: context
 
     companion object {
-        private const val SETTINGS_VERSION = 4
+        private const val SETTINGS_VERSION = 5
     }
 
     private object PreferencesKeys {
@@ -283,8 +283,16 @@ class SettingsRepository(context: Context) {
         val alreadyApplied = appContext.dataStore.data.first()[PreferencesKeys.KEY_SETTINGS_VERSION] ?: 0
         if (alreadyApplied >= SETTINGS_VERSION) return
         if (alreadyApplied in 1 until SETTINGS_VERSION) {
-            // Bản Phòng dịch: chỉ đưa mốc im lặng chốt câu về 0,45s, giữ các chỉnh khác của anh
-            appContext.dataStore.edit { it.remove(PreferencesKeys.KEY_ENDPOINT_DELAY) }
+            // 1.4.2: mốc im lặng 0,45s + thu overlay nhỏ không che (chữ 15, tối đa 2 dòng,
+            // ẩn chữ gốc, bề ngang tự động) cho cả bản cũ đã lưu overlay to.
+            appContext.dataStore.edit {
+                it.remove(PreferencesKeys.KEY_ENDPOINT_DELAY)
+                it.remove(PreferencesKeys.KEY_FONT_SIZE)
+                it.remove(PreferencesKeys.KEY_MAX_LINES)
+                it.remove(PreferencesKeys.KEY_SHOW_ORIGINAL)
+                it.remove(PreferencesKeys.KEY_OVERLAY_WIDTH)
+                it.remove(PreferencesKeys.KEY_LINGER_TIME)
+            }
         } else {
             resetDeveloperDefaults()
         }

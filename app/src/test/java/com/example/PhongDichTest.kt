@@ -87,4 +87,14 @@ class PhongDichTest {
         assertEquals("Xin chào", engine.fallbackOfflineTranslate("你好", "zh", "vi"))
         assertEquals("Cảm ơn bạn", engine.fallbackOfflineTranslate("thank you", "en", "vi"))
     }
+
+    @Test
+    fun overlayDefaultsCompactNotCoveringScreen() {
+        val s = AppSettings()
+        assertEquals(15.0f, s.fontSizeSp, 0.001f)
+        assertEquals(2, s.maxDisplayLines)
+        assertFalse(s.showOriginalSpeech)
+        assertEquals(3, com.example.overlay.MAX_OVERLAY_LINES)
+        assertEquals(2, com.example.overlay.OverlaySettings().maxSubtitleLines)
+    }
 }

@@ -210,6 +210,8 @@ private fun ErrorBanner(message: String?, onDismiss: () -> Unit) {
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     text = message.orEmpty(),
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onErrorContainer,
                     modifier = Modifier.weight(1f)

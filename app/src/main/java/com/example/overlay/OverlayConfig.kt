@@ -86,7 +86,8 @@ data class OverlaySubtitle(
     val utteranceId: Long
 )
 
-const val MAX_OVERLAY_LINES = 8
+// Phong dich 1.4.2: toi da 3 dong, overlay nho khong che man hinh
+const val MAX_OVERLAY_LINES = 3
 
 /** Choices for how many past subtitles Roll-up keeps for scrolling back. */
 val ROLL_UP_HISTORY_CHOICES = listOf(10, 25, 50, 100, 200)

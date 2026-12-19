@@ -237,10 +237,10 @@ fun SubtitleOverlay(
                 settings = settings,
                 lineCount = lineCount,
                 modifier = Modifier.padding(
-                    start = 14.dp,
-                    end = 14.dp,
-                    top = if (controlsVisible) 4.dp else 10.dp,
-                    bottom = 10.dp
+                    start = 10.dp,
+                    end = 10.dp,
+                    top = if (controlsVisible) 2.dp else 6.dp,
+                    bottom = 6.dp
                 )
             )
 
@@ -324,9 +324,9 @@ private fun OverlayHeader(
     modifier: Modifier = Modifier
 ) {
     val status = when {
-        !isListening -> "Not listening"
-        isPaused -> "Paused"
-        else -> "Live"
+        !isListening -> "Chưa nghe"
+        isPaused -> "Tạm dừng"
+        else -> "Đang nghe"
     }
     val statusColor = when {
         !isListening -> theme.textColor.copy(alpha = 0.35f)
@@ -363,28 +363,28 @@ private fun OverlayHeader(
         )
         HeaderButton(
             icon = if (isLocked) Icons.Default.Lock else Icons.Default.LockOpen,
-            description = if (isLocked) "Unlock position" else "Lock position",
+            description = if (isLocked) "Mở khóa vị trí" else "Khóa vị trí",
             tint = if (isLocked) MaterialTheme.colorScheme.primary else theme.textColor.copy(alpha = 0.7f),
             tag = "lock_subtitle_button",
             onClick = onToggleLock
         )
         HeaderButton(
             icon = if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
-            description = if (isPaused) "Resume" else "Pause",
+            description = if (isPaused) "Tiếp tục" else "Tạm dừng",
             tint = theme.textColor.copy(alpha = 0.7f),
             tag = "pause_subtitle_button",
             onClick = onTogglePause
         )
         HeaderButton(
             icon = Icons.Default.Tune,
-            description = "Subtitle settings",
+            description = "Cài đặt phụ đề",
             tint = if (isSettingsOpen) MaterialTheme.colorScheme.primary else theme.textColor.copy(alpha = 0.7f),
             tag = "adjust_subtitle_style_button",
             onClick = onToggleSettings
         )
         HeaderButton(
             icon = Icons.Default.Close,
-            description = "Stop and close",
+            description = "Dừng và đóng",
             tint = theme.textColor.copy(alpha = 0.7f),
             tag = "close_subtitle_button",
             onClick = onClose
@@ -543,11 +543,11 @@ private fun SubtitleContent(
             textDirection = TextDirection.Content
         )
         when {
-            settings.isPaused -> PlaceholderText("Paused", translationStyle, lineHeight, lineCount)
+            settings.isPaused -> PlaceholderText("Tạm dừng", translationStyle, lineHeight, lineCount)
             !hasSubtitles -> PlaceholderText(
                 text = when {
-                    !isListening -> "Press Start in LiveSub"
-                    else -> "Listening…"
+                    !isListening -> "Bấm Bắt đầu trong Phòng dịch"
+                    else -> "Đang nghe…"
                 },
                 style = translationStyle.copy(color = theme.textColor.copy(alpha = 0.55f), fontWeight = FontWeight.Medium),
                 lineHeight = lineHeight,
@@ -628,14 +628,14 @@ private fun OverlaySettingsPanel(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.6f).dp)
+            .heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.45f).dp)
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.97f))
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         // Text size: A- / value / A+
-        PanelRow(label = "Text size") {
+        PanelRow(label = "Cỡ chữ") {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PillButton(text = "A−", selected = false, tag = "size_smaller_button") {
                     onSettingsChanged(settings.copy(fontSizeSp = (settings.fontSizeSp - 1f).coerceAtLeast(12f)))
@@ -654,7 +654,7 @@ private fun OverlaySettingsPanel(
         }
 
         val lines = settings.maxSubtitleLines.coerceIn(1, MAX_OVERLAY_LINES)
-        PanelRow(label = "Lines") {
+        PanelRow(label = "Số dòng") {
             Stepper(
                 value = "$lines",
                 tag = "lines",
@@ -669,7 +669,7 @@ private fun OverlaySettingsPanel(
         if (settings.style == SubtitleStyle.ROLL_UP) {
             val choices = ROLL_UP_HISTORY_CHOICES
             val index = choices.indexOfFirst { it >= settings.rollUpHistory }.takeIf { it >= 0 } ?: choices.lastIndex
-            PanelRow(label = "Scroll back") {
+            PanelRow(label = "Xem lại") {
                 Stepper(
                     value = "${choices[index]} lines",
                     tag = "history",
@@ -681,9 +681,9 @@ private fun OverlaySettingsPanel(
             }
         }
 
-        PanelRow(label = "Style") {
+        PanelRow(label = "Kiểu hiện") {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(SubtitleStyle.ROLL_UP to "Roll-up", SubtitleStyle.MOVIE to "Movie", SubtitleStyle.LIVE to "Live").forEach { (option, label) ->
+                listOf(SubtitleStyle.ROLL_UP to "Cuộn lên", SubtitleStyle.MOVIE to "Từng câu", SubtitleStyle.LIVE to "Trực tiếp").forEach { (option, label) ->
                     PillButton(text = label, selected = settings.style == option, tag = "style_${option.name.lowercase()}_button") {
                         onSettingsChanged(settings.copy(style = option))
                     }
@@ -691,7 +691,7 @@ private fun OverlaySettingsPanel(
             }
         }
 
-        PanelRow(label = "Align") {
+        PanelRow(label = "Căn chữ") {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 SubtitleAlignment.entries.forEach { option ->
                     PillButton(text = option.label, selected = settings.alignment == option, tag = "align_${option.name.lowercase()}_button") {
@@ -701,9 +701,9 @@ private fun OverlaySettingsPanel(
             }
         }
 
-        PanelRow(label = "Keep on screen") {
+        PanelRow(label = "Giữ trên màn") {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(2f to "2s", 4f to "4s", 7f to "7s", 0f to "Always").forEach { (seconds, label) ->
+                listOf(2f to "2s", 4f to "4s", 7f to "7s", 0f to "Luôn hiện").forEach { (seconds, label) ->
                     val selected = kotlin.math.abs(settings.lingerTimeSeconds - seconds) < 0.5f
                     PillButton(text = label, selected = selected, tag = "linger_${label}_button") {
                         onSettingsChanged(settings.copy(lingerTimeSeconds = seconds))
@@ -712,7 +712,7 @@ private fun OverlaySettingsPanel(
             }
         }
 
-        PanelRow(label = "Original speech") {
+        PanelRow(label = "Chữ gốc") {
             Switch(
                 checked = settings.showOriginal,
                 onCheckedChange = { onSettingsChanged(settings.copy(showOriginal = it)) },
@@ -721,7 +721,7 @@ private fun OverlaySettingsPanel(
         }
 
         Column {
-            Text("Background", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+            Text("Nền", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
             Slider(
                 value = settings.opacity.coerceIn(0.2f, 1f),
                 onValueChange = { onSettingsChanged(settings.copy(opacity = it)) },
@@ -730,7 +730,7 @@ private fun OverlaySettingsPanel(
             )
         }
 
-        PanelRow(label = "Theme") {
+        PanelRow(label = "Màu nền") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(OverlayTheme.CINEMA_DARK, OverlayTheme.OLED_BLACK, OverlayTheme.FROST_CLEAN, OverlayTheme.NEON_CYBER)
                     .forEach { option ->
@@ -969,10 +969,10 @@ private fun RollUpSubtitles(
                     .testTag("roll_up_live_button"),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Live", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
+                Text("Mới nhất", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
                 Icon(
                     imageVector = Icons.Default.KeyboardArrowDown,
-                    contentDescription = "Back to live subtitles",
+                    contentDescription = "Về phụ đề mới nhất",
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(14.dp)
                 )
