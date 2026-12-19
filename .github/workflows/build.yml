@@ -13,7 +13,29 @@ jobs:
         run: |
           sed -i '/proxyHost/d;/proxyPort/d' gradle.properties
           chmod +x gradlew
-          ./gradlew testReleaseUnitTest --no-daemon
+          if ! ./gradlew testReleaseUnitTest --no-daemon > test.log 2>&1; then
+            tail -n 60 test.log
+            python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          for f in glob.glob('app/build/test-results/testReleaseUnitTest/*.xml'):
+              r = ET.parse(f).getroot()
+              for tc in r.iter('testcase'):
+                  for fail in list(tc):
+                      if fail.tag in ('failure', 'error'):
+                          msg = (fail.get('message') or '')[:200].replace(chr(10), ' ')
+                          print(f"::error::TESTFAIL {tc.get('classname')}.{tc.get('name')} :: {msg}")
+          PY
+            grep -E 'FAILED|error:' test.log | head -n 20 | while IFS= read -r l; do echo "::error::GRADLE $l"; done
+            exit 1
+          fi
+          grep -E 'BUILD' test.log | tail -n 2
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          t = f = 0
+          for fn in glob.glob('app/build/test-results/testReleaseUnitTest/*.xml'):
+              r = ET.parse(fn).getroot(); t += int(r.get('tests', 0)); f += int(r.get('failures', 0)) + int(r.get('errors', 0))
+          print(f"::notice::UNITTESTS total={t} failed={f}")
+          PY
       - name: Build release
         run: |
           mkdir -p ../build && cp debug.keystore ../build/debug.keystore
