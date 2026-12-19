@@ -134,7 +134,7 @@ fun SubtitleOverlay(
     val lineCount = settings.maxSubtitleLines.coerceIn(1, MAX_OVERLAY_LINES)
     val isLocked = settings.isLocked
 
-    var controlsVisible by remember { mutableStateOf(true) }
+    var controlsVisible by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var headerHeightPx by remember { mutableIntStateOf(0) }
 
@@ -251,7 +251,7 @@ fun SubtitleOverlay(
 
         if (hintAlpha > 0f && !showSettings) {
             Text(
-                text = if (controlsVisible) "Double-tap to hide controls" else "Double-tap to show controls",
+                text = if (controlsVisible) "Chạm đúp để ẩn nút" else "Chạm đúp để hiện nút",
                 fontSize = 9.sp,
                 lineHeight = 10.sp,
                 color = theme.textColor.copy(alpha = 0.3f * hintAlpha),

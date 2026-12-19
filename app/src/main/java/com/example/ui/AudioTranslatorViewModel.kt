@@ -28,6 +28,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -140,6 +142,26 @@ class AudioTranslatorViewModel(application: Application) : AndroidViewModel(appl
     // In-app error banner
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
+    private var errorDismissJob: Job? = null
+
+    private fun shortError(message: String): String = when {
+        message.contains("Unable to resolve host", true) || message.contains("UnknownHost", true) ->
+            "Không nối được máy chủ tải mô hình. Kiểm tra mạng rồi thử lại."
+        message.contains("huggingface", true) -> "Tải mô hình lỗi. Đang thử đường dự phòng."
+        message.length > 140 -> message.take(137).trimEnd() + "…"
+        else -> message
+    }
+
+    private fun setError(message: String?) {
+        errorDismissJob?.cancel()
+        _errorMessage.value = message?.let(::shortError)
+        if (message != null) {
+            errorDismissJob = viewModelScope.launch {
+                delay(6_000)
+                _errorMessage.value = null
+            }
+        }
+    }
 
     // "Language pack not downloaded (Japanese → English)" from the latest result, shown as a
     // banner while a pack is still missing. Subtitles never show it (it is not a translation).
@@ -193,7 +215,7 @@ class AudioTranslatorViewModel(application: Application) : AndroidViewModel(appl
             speechEngine.engineState.collect { state ->
                 when (state) {
                     is com.example.asr.RecognizerState.Error -> {
-                        _errorMessage.value = state.message
+                        setError(state.message)
                     }
                     else -> {
                         if (_errorMessage.value?.contains("ASR") == true) {
@@ -208,7 +230,7 @@ class AudioTranslatorViewModel(application: Application) : AndroidViewModel(appl
         viewModelScope.launch {
             com.example.service.AudioCaptureService.serviceErrorMessage.collect { error ->
                 if (error != null) {
-                    _errorMessage.value = error
+                    setError(error)
                 }
             }
         }
@@ -394,11 +416,7 @@ class AudioTranslatorViewModel(application: Application) : AndroidViewModel(appl
         context.startService(intent)
     }
 
-    fun dismissError() {
-        _errorMessage.value = null
-    }
+    fun dismissError() = setError(null)
 
-    fun showError(message: String) {
-        _errorMessage.value = message
-    }
+    fun showError(message: String) = setError(message)
 }

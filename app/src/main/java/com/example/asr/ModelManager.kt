@@ -888,13 +888,26 @@ class ModelManager(private val context: Context) {
         requireHttpsUrl(url)
         target.parentFile?.mkdirs()
         val temp = File(target.parentFile, "${target.name}.download")
-        val request = Request.Builder().url(url).build()
         try {
-            client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) throw IOException("$label download failed (HTTP ${response.code})")
-                val body = response.body ?: throw IOException("Empty response body")
-                body.byteStream().use { input -> FileOutputStream(temp).use { output -> input.copyTo(output) } }
+            var lastError: Exception? = null
+            var downloaded = false
+            for (candidate in candidateUrls(url)) {
+                try {
+                    val request = Request.Builder().url(candidate).build()
+                    client.newCall(request).execute().use { response ->
+                        if (!response.isSuccessful) throw IOException("$label download failed (HTTP ${response.code})")
+                        val body = response.body ?: throw IOException("Empty response body")
+                        body.byteStream().use { input -> FileOutputStream(temp).use { output -> input.copyTo(output) } }
+                    }
+                    downloaded = true
+                    break
+                } catch (e: Exception) {
+                    lastError = e
+                    Log.w(TAG, "$label mirror failed, trying next: ${e.message}")
+                    if (temp.exists()) temp.delete()
+                }
             }
+            if (!downloaded) throw lastError ?: IOException("$label download failed")
             if (temp.length() < minBytes) throw IOException("$label download is incomplete")
             if (sha256 != null && !sha256.equals(sha256Of(temp), ignoreCase = true)) {
                 throw IOException("$label download is damaged (checksum mismatch)")
@@ -1022,45 +1035,43 @@ class ModelManager(private val context: Context) {
                 Log.w(TAG, "Noise remover download failed: ${e.message}")
             }
 
-            val request = Request.Builder()
-                .url(model.downloadUrl)
-                .build()
-
-            httpClient.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    val error = "Download failed with HTTP ${response.code}: ${response.message}"
-                    cleanupPartialFiles(tempArchiveFile, targetDir, model)
-                    report(ModelDownloadState.Error(error))
-                    NotificationHelper.showErrorNotification(context, "Model Download Failed", error)
-                    return@withContext
-                }
-
-                val contentType = response.header("Content-Type")?.lowercase().orEmpty()
-                if (contentType.contains("text/html")) {
-                    cleanupPartialFiles(tempArchiveFile, targetDir, model)
-                    throw IOException("File not found on server")
-                }
-
-                val body = response.body ?: throw IOException("Empty response body")
-                val contentLength = if (body.contentLength() > 0) body.contentLength() else model.totalSizeBytes
-
-                // Download file stream with progress tracking
-                body.byteStream().use { input ->
-                    FileOutputStream(tempArchiveFile).use { output ->
-                        val buffer = ByteArray(32 * 1024)
-                        var bytesRead: Int
-                        var totalRead = 0L
-
-                        while (input.read(buffer).also { bytesRead = it } != -1) {
-                            output.write(buffer, 0, bytesRead)
-                            totalRead += bytesRead
-                            val progress = if (contentLength > 0) (totalRead.toFloat() / contentLength.toFloat()).coerceIn(0f, 1f) else 0f
-                            report(ModelDownloadState.Downloading(totalRead, contentLength, progress))
+            var lastDownloadError: Exception? = null
+            var archiveDownloaded = false
+            for (candidate in candidateUrls(model.downloadUrl)) {
+                try {
+                    val request = Request.Builder().url(candidate).build()
+                    httpClient.newCall(request).execute().use { response ->
+                        if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
+                        val contentType = response.header("Content-Type")?.lowercase().orEmpty()
+                        if (contentType.contains("text/html")) throw IOException("File not found on server")
+                        val body = response.body ?: throw IOException("Empty response body")
+                        val contentLength = if (body.contentLength() > 0) body.contentLength() else model.totalSizeBytes
+                        body.byteStream().use { input ->
+                            FileOutputStream(tempArchiveFile).use { output ->
+                                val buffer = ByteArray(32 * 1024)
+                                var bytesRead: Int
+                                var totalRead = 0L
+                                while (input.read(buffer).also { bytesRead = it } != -1) {
+                                    output.write(buffer, 0, bytesRead)
+                                    totalRead += bytesRead
+                                    val progress = if (contentLength > 0) (totalRead.toFloat() / contentLength.toFloat()).coerceIn(0f, 1f) else 0f
+                                    report(ModelDownloadState.Downloading(totalRead, contentLength, progress))
+                                }
+                                output.flush()
+                            }
                         }
-                        output.flush()
                     }
+                    if (tempArchiveFile.length() < 1_000_000L) throw IOException("Archive too small")
+                    archiveDownloaded = true
+                    break
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    lastDownloadError = e
+                    Log.w(TAG, "Model mirror failed, trying next: ${e.message}")
+                    if (tempArchiveFile.exists()) tempArchiveFile.delete()
                 }
             }
+            if (!archiveDownloaded) throw lastDownloadError ?: IOException("Download failed")
 
             // Extract the downloaded model
             report(ModelDownloadState.Extracting("Preparing model directory...", 0f))
@@ -1124,9 +1135,9 @@ class ModelManager(private val context: Context) {
             // Requirement 2: Clean up partial corrupted files on failure
             Log.e(TAG, "Installing ${model.id} failed", e)
             cleanupPartialFiles(tempArchiveFile, targetDir, model)
-            val error = e.localizedMessage ?: "Unknown model download error (${e.javaClass.simpleName})"
+            val error = "Chưa tải được mô hình, kiểm tra mạng rồi thử lại"
             report(ModelDownloadState.Error(error))
-            NotificationHelper.showErrorNotification(context, "ASR Model Download Error", error)
+            NotificationHelper.showErrorNotification(context, "Phòng dịch", error)
         } finally {
             if (tempArchiveFile.exists()) {
                 tempArchiveFile.delete()
@@ -1168,6 +1179,14 @@ class ModelManager(private val context: Context) {
      * Extracted model files are loaded by native code, so only fetch archives over HTTPS.
      * Throws IllegalArgumentException, which downloadModel() reports as an error state.
      */
+
+    /** Mirror first (gh-proxy / hf-mirror verified reachable), original last. */
+    internal fun candidateUrls(url: String): List<String> = when {
+        url.contains("github.com/") -> listOf("https://gh-proxy.com/$url", url)
+        url.contains("huggingface.co/") -> listOf(url.replace("huggingface.co/", "hf-mirror.com/"), url)
+        else -> listOf(url)
+    }
+
     private fun requireHttpsUrl(url: String) {
         require(url.startsWith("https://", ignoreCase = true)) { "Insecure model download URL (HTTPS required): $url" }
     }

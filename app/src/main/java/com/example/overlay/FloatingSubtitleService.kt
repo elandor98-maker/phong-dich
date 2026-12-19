@@ -222,8 +222,8 @@ class FloatingSubtitleService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = dpToPx(12)
-            y = dpToPx(120)
+            x = ((resources.displayMetrics.widthPixels - initialWidth) / 2).coerceAtLeast(dpToPx(6))
+            y = (resources.displayMetrics.heightPixels - dpToPx(230)).coerceAtLeast(dpToPx(32))
         }
         layoutParams = params
 
@@ -425,10 +425,10 @@ class FloatingSubtitleService : Service() {
     private var isResizing = false
 
     private fun defaultWindowWidth(): Int =
-        (resources.displayMetrics.widthPixels * 0.92f).toInt().coerceAtMost(dpToPx(440))
+        (resources.displayMetrics.widthPixels * 0.86f).toInt().coerceAtMost(dpToPx(400))
 
     private fun clampWidth(widthPx: Int): Int {
-        val maxW = resources.displayMetrics.widthPixels - dpToPx(8)
+        val maxW = (resources.displayMetrics.widthPixels * 0.86f).toInt()
         return widthPx.coerceIn(dpToPx(MIN_WINDOW_WIDTH_DP).coerceAtMost(maxW), maxW)
     }
 

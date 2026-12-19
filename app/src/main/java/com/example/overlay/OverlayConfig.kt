@@ -96,9 +96,9 @@ const val DEFAULT_ROLL_UP_HISTORY = 50
 @Immutable
 data class OverlaySettings(
     val theme: OverlayTheme = OverlayTheme.CINEMA_DARK,
-    val fontSizeSp: Float = 17f,
+    val fontSizeSp: Float = 15f,
     val opacity: Float = 0.95f,
-    val showOriginal: Boolean = true,
+    val showOriginal: Boolean = false,
     val isPaused: Boolean = false,
     val isLocked: Boolean = false,
     val maxSubtitleLines: Int = 2, // 1 to MAX_OVERLAY_LINES visible lines
