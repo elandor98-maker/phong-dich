@@ -25,7 +25,12 @@ jobs:
                           msg = (fail.get('message') or '')[:200].replace(chr(10), ' ')
                           print(f"::error::TESTFAIL {tc.get('classname')}.{tc.get('name')} :: {msg}")
           PY
-            tail -n 30 test.log | while IFS= read -r l; do echo "::error::LOG $l"; done
+            MSG=$(grep -A 12 'What went wrong' test.log | head -n 14 | tr '
+' '~')
+            echo "::error::FAILMSG $MSG"
+            MSG2=$(grep -E '^e: |FAILED' test.log | head -n 8 | tr '
+' '~')
+            echo "::error::FAILMSG2 $MSG2"
             exit 1
           fi
           grep -E 'BUILD' test.log | tail -n 2
