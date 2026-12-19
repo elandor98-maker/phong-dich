@@ -31,9 +31,30 @@
 -dontwarn java.awt.**
 -dontwarn com.sun.jna.**
 
-# --- Google ML Kit Translate ---
--keep class com.google.mlkit.nl.translate.** { *; }
--dontwarn com.google.mlkit.nl.translate.**
+# --- Google ML Kit (TOAN BO, khong chi translate) ---
+# 1.4.0/1.4.1 chi giu nl.translate -> phan common/languageid + Firebase
+# Components DI bi R8 doi ten/cat -> MlKitInitProvider sap ngay khi mo.
+-keep class com.google.mlkit.** { *; }
+-keep interface com.google.mlkit.** { *; }
+-dontwarn com.google.mlkit.**
+
+# --- Firebase Components (DI cua ML Kit, registrar doc tu manifest) ---
+-keep class com.google.firebase.components.** { *; }
+-keep interface com.google.firebase.components.** { *; }
+-dontwarn com.google.firebase.components.**
+
+# --- AndroidX Startup (InitializationProvider) ---
+-keep class androidx.startup.** { *; }
+-keep interface androidx.startup.** { *; }
+-dontwarn androidx.startup.**
+
+# --- Google Play Services Tasks (ML Kit tra Task, dung reflection) ---
+-keep class com.google.android.gms.** { *; }
+-keep interface com.google.android.gms.** { *; }
+-dontwarn com.google.android.gms.**
+
+# Annotation/Signature can cho DI + reflection cua cac thu vien tren
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 
 # --- Room Database ---
 -keep class * extends androidx.room.RoomDatabase

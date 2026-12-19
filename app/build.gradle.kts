@@ -12,8 +12,8 @@ android {
     applicationId = "io.github.rdilipkumar.livesub"
     minSdk = 29
     targetSdk = 35
-    versionCode = 10
-    versionName = "1.4.1"
+    versionCode = 11
+    versionName = "1.4.2"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -50,8 +50,14 @@ android {
   buildTypes {
     release {
       isCrunchPngs = false
-      isMinifyEnabled = true
-      isShrinkResources = true
+      // 1.4.2: TAT minify/R8. Ban 1.4.0/1.4.1 bat R8 nen ML Kit/Firebase
+      // Components bi doi ten/cat -> sap ngay khi mo (Unable to get provider
+      // MlKitInitProvider, Unsatisfied dependency ML Kit translate).
+      // Dex chua nen chi vai MB, native .so moi nang -> tat minify van nhe,
+      // doi lay khong sap. Keep rules day du o proguard-rules.pro de sau
+      // nay bat lai minify cung khong sap.
+      isMinifyEnabled = false
+      isShrinkResources = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       signingConfig = signingConfigs.getByName("release")
     }

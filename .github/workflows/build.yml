@@ -21,6 +21,6 @@ jobs:
       - name: Release APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.4.1
-          name: Phong dich 1.4.1
+          tag_name: v1.4.2
+          name: Phong dich 1.4.2
           files: PhongDich.apk
