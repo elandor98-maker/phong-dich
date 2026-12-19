@@ -13,7 +13,7 @@ jobs:
         run: |
           sed -i '/proxyHost/d;/proxyPort/d' gradle.properties
           chmod +x gradlew
-          if ! ./gradlew testReleaseUnitTest --no-daemon > test.log 2>&1; then
+          if ! ./gradlew :app:testReleaseUnitTest --no-daemon > test.log 2>&1; then
             tail -n 60 test.log
             python3 - <<'PY'
           import glob, xml.etree.ElementTree as ET
@@ -42,7 +42,7 @@ jobs:
       - name: Build release
         run: |
           mkdir -p ../build && cp debug.keystore ../build/debug.keystore
-          ./gradlew assembleRelease --no-daemon
+          ./gradlew :app:assembleRelease --no-daemon
           cp app/build/outputs/apk/release/*.apk PhongDich.apk
           ls -l PhongDich.apk
       - uses: actions/upload-artifact@v4
