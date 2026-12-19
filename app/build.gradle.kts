@@ -12,8 +12,8 @@ android {
     applicationId = "io.github.rdilipkumar.livesub"
     minSdk = 29
     targetSdk = 35
-    versionCode = 12
-    versionName = "1.4.3"
+    versionCode = 13
+    versionName = "1.4.4"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -116,6 +116,9 @@ dependencies {
   // implementation(libs.play.services.location)
   implementation(libs.mlkit.translate)
   implementation(libs.mlkit.language.id)
+  // OCR chữ màn hình Trung/Anh đóng gói sẵn, chạy offline
+  implementation(libs.mlkit.text.recognition)
+  implementation(libs.mlkit.text.recognition.chinese)
   implementation(libs.commons.compress)
   implementation(libs.sherpa.onnx)
   implementation("net.java.dev.jna:jna:5.18.1@aar")

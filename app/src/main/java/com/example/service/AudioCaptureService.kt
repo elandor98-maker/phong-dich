@@ -73,6 +73,13 @@ class AudioCaptureService : Service() {
     // "Open subtitles when starting": the floating window it opened closes again with every stop
     @Volatile private var isAutoOverlayEnabled = true
     private var settingsObserverJob: Job? = null
+    // OCR chữ màn hình (Trung/Anh) chạy cùng MediaProjection với luồng nghe
+    private var ocrVirtualDisplay: android.hardware.display.VirtualDisplay? = null
+    private var ocrImageReader: android.media.ImageReader? = null
+    private var ocrThread: android.os.HandlerThread? = null
+    @Volatile private var ocrBusy = false
+    private var ocrLastScanMs = 0L
+    private val ocrGate = ScreenTextGate()
 
     companion object {
         const val ACTION_START_INTERNAL_CAPTURE = "com.example.action.START_INTERNAL_CAPTURE"
@@ -540,6 +547,7 @@ class AudioCaptureService : Service() {
 
             audioRecord = selectedRecord
             startAudioReadingLoop(selectedRecord, selectedRate, isStereo = true)
+            startScreenTextOcr(projection)
 
         } catch (e: SecurityException) {
             Log.e(TAG, "SecurityException starting MediaProjection", e)
@@ -962,8 +970,133 @@ class AudioCaptureService : Service() {
         }
     }
 
+
+    /**
+     * Quét chữ Trung/Anh trên màn hình ~1 lần/giây rồi dịch sang tiếng Việt
+     * hiện cùng thanh phụ đề nổi. Lỗi OCR không bao giờ giết luồng nghe:
+     * mọi bước bọc try/catch, hỏng thì tắt OCR và nghe tiếp.
+     * Vùng quét 30%-74% chiều cao: tránh thanh phụ đề của mình ở đáy
+     * (chống vòng lặp tự dịch lại chữ Việt của chính mình).
+     */
+    private fun startScreenTextOcr(projection: MediaProjection) {
+        try {
+            val metrics = resources.displayMetrics
+            val width = (metrics.widthPixels / 2).coerceAtLeast(320)
+            val height = (metrics.heightPixels / 2).coerceAtLeast(320)
+            val reader = android.media.ImageReader.newInstance(
+                width, height, android.graphics.PixelFormat.RGBA_8888, 2
+            )
+            val thread = android.os.HandlerThread("phongdich-ocr").apply { start() }
+            val handler = android.os.Handler(thread.looper)
+            reader.setOnImageAvailableListener({ r ->
+                val now = SystemClock.elapsedRealtime()
+                if (ocrBusy || now - ocrLastScanMs < 900L) {
+                    try { r.acquireLatestImage()?.close() } catch (_: Exception) {}
+                    return@setOnImageAvailableListener
+                }
+                ocrLastScanMs = now
+                val image = try { r.acquireLatestImage() } catch (_: Exception) { null }
+                    ?: return@setOnImageAvailableListener
+                ocrBusy = true
+                try {
+                    val bitmap = imageToCroppedBitmap(image, width, height)
+                    image.close()
+                    if (bitmap == null) { ocrBusy = false; return@setOnImageAvailableListener }
+                    recognizeScreenText(bitmap)
+                } catch (e: Exception) {
+                    Log.w(TAG, "OCR frame failed: ${e.message}")
+                    try { image.close() } catch (_: Exception) {}
+                    ocrBusy = false
+                }
+            }, handler)
+            ocrImageReader = reader
+            ocrThread = thread
+            ocrVirtualDisplay = projection.createVirtualDisplay(
+                "phongdich-ocr", width, height, metrics.densityDpi,
+                android.hardware.display.DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+                reader.surface, null, handler
+            )
+            Log.i(TAG, "Screen text OCR started ${width}x$height")
+        } catch (e: Exception) {
+            Log.w(TAG, "Screen text OCR unavailable, audio continues: ${e.message}")
+            stopScreenTextOcr()
+        }
+    }
+
+    private fun imageToCroppedBitmap(
+        image: android.media.Image, width: Int, height: Int
+    ): android.graphics.Bitmap? {
+        val plane = image.planes.firstOrNull() ?: return null
+        val buffer = plane.buffer
+        val pixelStride = plane.pixelStride
+        val rowStride = plane.rowStride
+        val rowPadding = rowStride - pixelStride * width
+        val full = android.graphics.Bitmap.createBitmap(
+            width + rowPadding / pixelStride, height, android.graphics.Bitmap.Config.ARGB_8888
+        )
+        full.copyPixelsFromBuffer(buffer)
+        val top = (height * 0.30f).toInt()
+        val cropHeight = (height * 0.44f).toInt().coerceAtLeast(1)
+        val cropped = android.graphics.Bitmap.createBitmap(full, 0, top, width, cropHeight)
+        if (cropped !== full) full.recycle()
+        return cropped
+    }
+
+    private fun recognizeScreenText(bitmap: android.graphics.Bitmap) {
+        val input = com.google.mlkit.vision.common.InputImage.fromBitmap(bitmap, 0)
+        val chinese = com.google.mlkit.vision.text.TextRecognition.getClient(
+            com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions.Builder().build()
+        )
+        chinese.process(input)
+            .addOnSuccessListener { result ->
+                val picked = ScreenTextFilter.pick(result.text.replace("\n", " "))
+                if (picked != null && picked.second == "zh") {
+                    sendScreenText(picked.first, "zh")
+                    ocrBusy = false
+                    bitmap.recycle()
+                } else {
+                    // Không có chữ Hán: thử bộ nhận Latin cho tiếng Anh
+                    val latin = com.google.mlkit.vision.text.TextRecognition.getClient(
+                        com.google.mlkit.vision.text.latin.TextRecognizerOptions.DEFAULT_OPTIONS
+                    )
+                    latin.process(input)
+                        .addOnSuccessListener { latinResult ->
+                            val en = ScreenTextFilter.pick(latinResult.text.replace("\n", " "))
+                            if (en != null) sendScreenText(en.first, en.second)
+                        }
+                        .addOnCompleteListener { ocrBusy = false; bitmap.recycle() }
+                }
+            }
+            .addOnFailureListener { e ->
+                Log.w(TAG, "OCR recognize failed: ${e.message}")
+                ocrBusy = false
+                bitmap.recycle()
+            }
+    }
+
+    private fun sendScreenText(text: String, lang: String) {
+        if (!ocrGate.shouldSend(text, SystemClock.elapsedRealtime())) return
+        Log.i(TAG, "OCR screen text ($lang): $text")
+        getTranslatorEngine(this).translateText(
+            text, isFinal = true,
+            utteranceId = getSpeechEngine(this).nextUtteranceId(),
+            languageHint = lang
+        )
+    }
+
+    private fun stopScreenTextOcr() {
+        try { ocrVirtualDisplay?.release() } catch (_: Exception) {}
+        try { ocrImageReader?.close() } catch (_: Exception) {}
+        try { ocrThread?.quitSafely() } catch (_: Exception) {}
+        ocrVirtualDisplay = null
+        ocrImageReader = null
+        ocrThread = null
+        ocrBusy = false
+    }
+
     private fun stopCapture(calledFromDestroy: Boolean = false) {
         isCapturing = false
+        stopScreenTextOcr()
         captureJob?.cancel()
         captureJob = null
 

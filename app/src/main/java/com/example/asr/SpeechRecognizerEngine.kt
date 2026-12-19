@@ -110,6 +110,10 @@ class SpeechRecognizerEngine(
 
     // Monotonically incrementing utterance epoch tag
     private val utteranceEpochCounter = java.util.concurrent.atomic.AtomicLong(1L)
+
+    // OCR chữ màn hình dùng chung bộ đếm này để phụ đề chữ và phụ đề tiếng
+    // không chặn nhau ở SubtitleOrderGate (id luôn tăng dần).
+    fun nextUtteranceId(): Long = utteranceEpochCounter.incrementAndGet()
     @Volatile
     private var currentUtteranceId: Long = 1L
 

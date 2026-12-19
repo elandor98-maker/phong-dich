@@ -25,11 +25,9 @@ jobs:
                           msg = (fail.get('message') or '')[:200].replace(chr(10), ' ')
                           print(f"::error::TESTFAIL {tc.get('classname')}.{tc.get('name')} :: {msg}")
           PY
-            MSG=$(grep -A 12 'What went wrong' test.log | head -n 14 | tr '
-' '~')
+            MSG=$(grep -A 12 'What went wrong' test.log | head -n 14 | tr '\n' '~')
             echo "::error::FAILMSG $MSG"
-            MSG2=$(grep -E '^e: |FAILED' test.log | head -n 8 | tr '
-' '~')
+            MSG2=$(grep -E '^e: |FAILED' test.log | head -n 8 | tr '\n' '~')
             echo "::error::FAILMSG2 $MSG2"
             exit 1
           fi
@@ -52,6 +50,6 @@ jobs:
       - name: Release APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.4.3
-          name: Phong dich 1.4.3
+          tag_name: v1.4.4
+          name: Phong dich 1.4.4
           files: PhongDich.apk

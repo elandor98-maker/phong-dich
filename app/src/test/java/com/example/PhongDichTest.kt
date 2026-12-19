@@ -89,6 +89,24 @@ class PhongDichTest {
     }
 
     @Test
+    fun screenTextFilterPicksChineseAndEnglishOnly() {
+        val f = com.example.service.ScreenTextFilter
+        assertEquals("你好世界" to "zh", f.pick("你好世界"))
+        assertEquals("hello my friend" to "en", f.pick("hello my friend"))
+        // Phụ đề Việt của chính mình: bỏ, chống vòng lặp
+        assertEquals(null, f.pick("Xin chào các bạn"))
+        // Mẩu ngắn/rác: bỏ
+        assertEquals(null, f.pick("OK"))
+        assertEquals(null, f.pick("12:30"))
+        assertEquals(null, f.pick("你"))
+        // Chống trùng dòng đứng yên
+        val gate = com.example.service.ScreenTextGate()
+        assertTrue(gate.shouldSend("你好世界", 0))
+        assertFalse(gate.shouldSend("你好世界", 5_000))
+        assertTrue(gate.shouldSend("谢谢大家", 5_000))
+    }
+
+    @Test
     fun overlayDefaultsCompactNotCoveringScreen() {
         val s = AppSettings()
         assertEquals(15.0f, s.fontSizeSp, 0.001f)
