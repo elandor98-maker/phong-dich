@@ -1,5 +1,7 @@
 name: build
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -13,5 +15,12 @@ jobs:
           sed -i '/proxyHost/d;/proxyPort/d' gradle.properties
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/*.apk PhongDich.apk
       - uses: actions/upload-artifact@v4
-        with: {name: phong-dich-apk, path: app/build/outputs/apk/release/*.apk}
+        with: {name: phong-dich-apk, path: PhongDich.apk}
+      - name: Release APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.4.1
+          name: Phong dich 1.4.1
+          files: PhongDich.apk
